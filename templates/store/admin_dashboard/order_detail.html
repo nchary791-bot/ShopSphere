@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Order {{ order.order_number }} — ShopSphere Admin{% endblock %}
+
+{% block content %}
+<div class="container">
+    {% include 'store/admin_dashboard/_dashboard_nav.html' with dashboard_heading="Order Details & Status Control" %}
+
+    <div class="mb-3 d-flex justify-content-between align-items-center">
+        <a href="{% url 'store:admin_orders' %}" class="btn btn-sm btn-outline-secondary fw-semibold">
+            <i class="bi bi-arrow-left me-1"></i> Back to Orders
+        </a>
+        <a href="{% url 'admin:store_order_change' order.pk %}" class="btn btn-sm btn-outline-dark fw-semibold">
+            Open in Django Admin
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="bg-white border rounded-4 p-4 shadow-sm mb-4">
+                <div class="d-flex justify-content-between align-items-start mb-3 pb-2 border-bottom">
+                    <div>
+                        <h2 class="h4 fw-bold mb-1">{{ order.order_number }}</h2>
+                        <div class="small text-muted">
+                            Customer: <strong>@{{ order.user.username }}</strong> · Placed {{ order.created_at|date:"F j, Y, g:i A" }}
+                        </div>
+                    </div>
+                    <span class="badge {% if order.is_cancelled %}text-bg-danger{% elif order.status == 'delivered' %}text-bg-success{% else %}text-bg-primary{% endif %} rounded-pill px-3 py-2">
+                        {{ order.get_status_display }}
+                    </span>
+                </div>
+
+                <h3 class="h6 fw-bold text-uppercase text-secondary mb-3">Ordered Items</h3>
+                <div class="d-grid gap-2 mb-3">
+                    {% for item in order.items.all %}
+                        <div class="d-flex justify-content-between align-items-center pb-2 border-bottom small">
+                            <div>
+                                <div class="fw-semibold">{{ item.product_name }}</div>
+                                <div class="text-muted">Qty {{ item.quantity }} × ₹{{ item.unit_price }}</div>
+                            </div>
+                            <div class="fw-bold">₹{{ item.line_total }}</div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="d-grid gap-1 small">
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Subtotal</span>
+                        <span>₹{{ order.subtotal }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Shipping</span>
+                        <span>₹{{ order.shipping_cost }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between fs-5 fw-bold text-primary pt-2 border-top">
+                        <span>Total Amount</span>
+                        <span>₹{{ order.total_amount }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white border rounded-4 p-4 shadow-sm">
+                <h3 class="h6 fw-bold text-uppercase text-secondary mb-3">Shipping Snapshot</h3>
+                <div class="fw-bold">{{ order.shipping_full_name }}</div>
+                <div class="small text-muted">
+                    {{ order.shipping_address_line_1 }}<br>
+                    {% if order.shipping_address_line_2 %}{{ order.shipping_address_line_2 }}<br>{% endif %}
+                    {{ order.shipping_city }}, {{ order.shipping_state }} — {{ order.shipping_postal_code }}, {{ order.shipping_country }}
+                </div>
+                <div class="small text-dark mt-2"><i class="bi bi-telephone me-1 text-primary"></i>{{ order.shipping_phone }}</div>
+                {% if order.notes %}
+                    <div class="small text-muted mt-2 pt-2 border-top"><strong>Notes:</strong> {{ order.notes }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="bg-white border rounded-4 p-4 shadow-sm">
+                <h2 class="h5 fw-bold mb-3 pb-2 border-bottom">Update Status &amp; Payment</h2>
+
+                {% if can_change_order %}
+                    <form method="post" action="{% url 'store:admin_order_update' order.order_number %}">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label for="orderStatusSelect" class="form-label small fw-semibold">Order Status</label>
+                            <select id="orderStatusSelect" name="status" class="form-select">
+                                <option value="{{ order.status }}" selected>{{ order.get_status_display }} (Current)</option>
+                                {% for val, label in allowed_next_statuses %}
+                                    <option value="{{ val }}">Move to {{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            {% if not allowed_next_statuses %}
+                                <div class="form-text text-muted">
+                                    This order is in a terminal state ({{ order.get_status_display }}) and cannot transition further.
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="paymentStatusSelect" class="form-label small fw-semibold">
+                                Payment Status ({{ order.get_payment_method_display }})
+                            </label>
+                            <select id="paymentStatusSelect" name="payment_status" class="form-select">
+                                {% for val, label in payment_status_choices %}
+                                    <option value="{{ val }}" {% if order.payment_status == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary fw-semibold">
+                                Save Order Updates
+                            </button>
+                        </div>
+                    </form>
+                {% else %}
+                    <div class="alert alert-warning small mb-0">
+                        You have read-only staff access (`store.change_order` permission is required to modify orders).
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

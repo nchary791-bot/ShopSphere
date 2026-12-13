@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Shopping Cart — ShopSphere{% endblock %}
+
+{% block content %}
+<div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'store:home' %}">Home</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Shopping Cart</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+        <div>
+            <h1 class="h2 fw-bold mb-1">Your Shopping Cart</h1>
+            <p class="text-muted mb-0">
+                {{ item_count }} item{{ item_count|pluralize }} in your cart
+            </p>
+        </div>
+        <a href="{% url 'store:product_list' %}" class="btn btn-outline-primary fw-semibold align-self-start">
+            <i class="bi bi-arrow-left me-1"></i> Continue Shopping
+        </a>
+    </div>
+
+    {% if items %}
+        {% if has_stock_issues %}
+            <div class="alert alert-warning shadow-sm mb-4" role="alert">
+                <i class="bi bi-exclamation-triangle me-1"></i>
+                One or more items in your cart exceed current stock or are unavailable. Please adjust quantities before checkout.
+            </div>
+        {% endif %}
+
+        <div class="row g-4">
+            <!-- Cart Items -->
+            <div class="col-lg-8">
+                <div class="d-grid gap-3">
+                    {% for item in items %}
+                        <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
+                            <div class="row g-3 align-items-center">
+                                <div class="col-4 col-sm-3 col-md-2">
+                                    <a href="{% url 'store:product_detail' item.product.slug %}" class="d-block rounded-3 overflow-hidden bg-light border" style="aspect-ratio: 4/3;">
+                                        {% if item.product.image %}
+                                            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="w-100 h-100 object-fit-cover">
+                                        {% else %}
+                                            <img src="{% static 'images/product-placeholder.svg' %}" alt="{{ item.product.name }}" class="w-100 h-100 object-fit-cover">
+                                        {% endif %}
+                                    </a>
+                                </div>
+
+                                <div class="col-8 col-sm-9 col-md-5">
+                                    <div class="small text-primary fw-semibold mb-1">{{ item.product.category.name }}</div>
+                                    <h2 class="h6 fw-bold mb-1">
+                                        <a href="{% url 'store:product_detail' item.product.slug %}" class="text-dark">
+                                            {{ item.product.name }}
+                                        </a>
+                                    </h2>
+                                    <div class="small text-muted">
+                                        Unit price: <strong class="text-dark">₹{{ item.product.price }}</strong>
+                                    </div>
+                                    {% if not item.product.is_active or not item.product.category.is_active %}
+                                        <span class="badge text-bg-danger mt-1">No longer available</span>
+                                    {% elif item.product.stock < item.quantity %}
+                                        <span class="badge text-bg-warning text-dark mt-1">Only {{ item.product.stock }} in stock</span>
+                                    {% endif %}
+                                </div>
+
+                                <div class="col-7 col-md-3">
+                                    <form method="post" action="{% url 'store:cart_update' item.id %}" class="d-flex align-items-center gap-2">
+                                        {% csrf_token %}
+                                        <div class="input-group input-group-sm" data-qty-stepper>
+                                            <button class="btn btn-outline-secondary" type="button" data-qty-action="decrease" aria-label="Decrease quantity">
+                                                <i class="bi bi-dash"></i>
+                                            </button>
+                                            <input
+                                                type="number"
+                                                name="quantity"
+                                                class="form-control ss-qty-input"
+                                                value="{{ item.quantity }}"
+                                                min="1"
+                                                max="{{ item.product.stock|default:1 }}"
+                                                aria-label="Quantity for {{ item.product.name }}"
+                                            >
+                                            <button class="btn btn-outline-secondary" type="button" data-qty-action="increase" aria-label="Increase quantity">
+                                                <i class="bi bi-plus"></i>
+                                            </button>
+                                        </div>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary fw-semibold">
+                                            Update
+                                        </button>
+                                    </form>
+                                </div>
+
+                                <div class="col-5 col-md-2 text-end">
+                                    <div class="fw-bold fs-6 text-dark mb-1">₹{{ item.line_total }}</div>
+                                    <form method="post" action="{% url 'store:cart_remove' item.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-link btn-sm text-danger p-0 fw-semibold">
+                                            <i class="bi bi-trash me-1"></i>Remove
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Order Summary -->
+            <div class="col-lg-4">
+                <div class="bg-white border rounded-4 p-4 shadow-sm sticky-top" style="top: 90px;">
+                    <h2 class="h5 fw-bold mb-3 pb-2 border-bottom">Order Summary</h2>
+
+                    {% if amount_to_free_shipping > 0 %}
+                        <div class="alert alert-info py-2 px-3 small mb-3">
+                            <i class="bi bi-truck me-1"></i>
+                            Add <strong>₹{{ amount_to_free_shipping }}</strong> more to unlock <strong>FREE</strong> shipping!
+                        </div>
+                    {% else %}
+                        <div class="alert alert-success py-2 px-3 small mb-3">
+                            <i class="bi bi-check-circle-fill me-1"></i>
+                            Your order qualifies for <strong>FREE shipping</strong>!
+                        </div>
+                    {% endif %}
+
+                    <div class="d-grid gap-2 small mb-3">
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Subtotal ({{ item_count }} item{{ item_count|pluralize }})</span>
+                            <span class="fw-semibold">₹{{ subtotal }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Estimated Shipping</span>
+                            <span class="fw-semibold">
+                                {% if shipping_cost == 0 %}
+                                    <span class="text-success">FREE</span>
+                                {% else %}
+                                    ₹{{ shipping_cost }}
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <span class="fw-bold fs-5">Estimated Total</span>
+                        <span class="fw-bold fs-4 text-primary">₹{{ estimated_total }}</span>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'store:checkout' %}" class="btn btn-primary btn-lg fw-semibold {% if has_stock_issues %}disabled{% endif %}">
+                            Proceed to Checkout <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                        {% if not user.is_authenticated %}
+                            <p class="small text-muted text-center mb-0">
+                                Have an account? <a href="{% url 'store:login' %}?next={% url 'store:cart_detail' %}" class="fw-semibold">Sign in</a> to save your cart.
+                            </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="bg-white border rounded-4 p-5 text-center shadow-sm">
+            <div class="ss-category-icon mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.75rem;">
+                <i class="bi bi-cart3"></i>
+            </div>
+            <h2 class="h4 fw-bold mb-2">Your shopping cart is empty</h2>
+            <p class="text-muted mb-4">Looks like you haven't added any products yet. Explore our catalog to find something great.</p>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <a href="{% url 'store:product_list' %}" class="btn btn-primary fw-semibold px-4">
+                    Browse Products
+                </a>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'store:wishlist_detail' %}" class="btn btn-outline-primary px-4">
+                        View Wishlist
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

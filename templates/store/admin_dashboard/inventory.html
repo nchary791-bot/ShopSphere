@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+{% load store_extras %}
+
+{% block title %}Inventory Management — ShopSphere Admin{% endblock %}
+
+{% block content %}
+<div class="container">
+    {% include 'store/admin_dashboard/_dashboard_nav.html' with dashboard_heading="Product Inventory Management" %}
+
+    <!-- Quick Inventory Filter Pills -->
+    <div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+        <div class="col">
+            <a href="{% url 'store:admin_inventory' %}" class="bg-white border rounded-4 p-3 shadow-sm d-block text-dark">
+                <div class="small text-muted">All Products</div>
+                <div class="h4 fw-bold mb-0">{{ inventory_stats.total }}</div>
+            </a>
+        </div>
+        <div class="col">
+            <a href="{% url 'store:admin_inventory' %}?stock_level=low" class="bg-white border rounded-4 p-3 shadow-sm d-block text-dark">
+                <div class="small text-warning-emphasis">Low Stock (1–{{ low_stock_threshold }})</div>
+                <div class="h4 fw-bold mb-0">{{ inventory_stats.low_stock }}</div>
+            </a>
+        </div>
+        <div class="col">
+            <a href="{% url 'store:admin_inventory' %}?stock_level=out" class="bg-white border rounded-4 p-3 shadow-sm d-block text-dark">
+                <div class="small text-danger">Out of Stock (0)</div>
+                <div class="h4 fw-bold mb-0">{{ inventory_stats.out_of_stock }}</div>
+            </a>
+        </div>
+        <div class="col">
+            <a href="{% url 'store:admin_inventory' %}?active=inactive" class="bg-white border rounded-4 p-3 shadow-sm d-block text-dark">
+                <div class="small text-muted">Inactive Products</div>
+                <div class="h4 fw-bold mb-0">{{ inventory_stats.inactive }}</div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Form -->
+    <form method="get" action="{% url 'store:admin_inventory' %}" class="bg-white border rounded-4 p-3 p-md-4 shadow-sm mb-4">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label for="invQuery" class="form-label small fw-semibold">Search</label>
+                <input id="invQuery" type="search" name="q" class="form-control form-control-sm" placeholder="Product, SKU..." value="{{ query }}">
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="invCategory" class="form-label small fw-semibold">Category</label>
+                <select id="invCategory" name="category" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.slug }}" {% if category_slug == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="invStock" class="form-label small fw-semibold">Stock Level</label>
+                <select id="invStock" name="stock_level" class="form-select form-select-sm">
+                    <option value="">All Levels</option>
+                    <option value="alerts" {% if stock_level == 'alerts' %}selected{% endif %}>All Alerts (&le;{{ low_stock_threshold }})</option>
+                    <option value="low" {% if stock_level == 'low' %}selected{% endif %}>Low Stock (1–{{ low_stock_threshold }})</option>
+                    <option value="out" {% if stock_level == 'out' %}selected{% endif %}>Out of Stock (0)</option>
+                    <option value="healthy" {% if stock_level == 'healthy' %}selected{% endif %}>Healthy (&gt;{{ low_stock_threshold }})</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="invActive" class="form-label small fw-semibold">Status</label>
+                <select id="invActive" name="active" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    <option value="active" {% if active_filter == 'active' %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if active_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-1">
+                <label for="invFeatured" class="form-label small fw-semibold">Featured</label>
+                <select id="invFeatured" name="featured" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    <option value="featured" {% if featured_filter == 'featured' %}selected{% endif %}>Yes</option>
+                    <option value="standard" {% if featured_filter == 'standard' %}selected{% endif %}>No</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm fw-semibold flex-grow-1">Filter</button>
+                <a href="{% url 'store:admin_inventory' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    <!-- Inventory Table -->
+    <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
+        {% if products %}
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th>Featured</th>
+                            <th>Stock Update</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in products %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">{{ product.name }}</div>
+                                    <div class="small text-muted">SKU: {{ product.sku|default:"—" }}</div>
+                                </td>
+                                <td class="small">{{ product.category.name }}</td>
+                                <td class="fw-semibold">₹{{ product.price }}</td>
+                                <td>
+                                    {% if can_change_product %}
+                                        <form method="post" action="{% url 'store:admin_toggle_product_flag' product.pk %}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="flag" value="is_active">
+                                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                            <button type="submit" class="badge border-0 rounded-pill px-3 py-2 {% if product.is_active %}text-bg-success{% else %}text-bg-secondary{% endif %}">
+                                                {% if product.is_active %}Active{% else %}Inactive{% endif %}
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <span class="badge rounded-pill {% if product.is_active %}text-bg-success{% else %}text-bg-secondary{% endif %}">
+                                            {% if product.is_active %}Active{% else %}Inactive{% endif %}
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if can_change_product %}
+                                        <form method="post" action="{% url 'store:admin_toggle_product_flag' product.pk %}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="flag" value="is_featured">
+                                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                            <button type="submit" class="badge border-0 rounded-pill px-3 py-2 {% if product.is_featured %}text-bg-primary{% else %}text-bg-light border text-dark{% endif %}">
+                                                {% if product.is_featured %}Featured{% else %}Standard{% endif %}
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <span class="badge rounded-pill {% if product.is_featured %}text-bg-primary{% else %}text-bg-light text-dark{% endif %}">
+                                            {% if product.is_featured %}Featured{% else %}Standard{% endif %}
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if can_change_product %}
+                                        <form method="post" action="{% url 'store:admin_update_stock' product.pk %}" class="d-flex align-items-center gap-2">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                            <input
+                                                type="number"
+                                                name="stock"
+                                                min="0"
+                                                value="{{ product.stock }}"
+                                                class="form-control form-control-sm"
+                                                style="max-width: 84px;"
+                                                aria-label="Stock for {{ product.name }}"
+                                            >
+                                            <button type="submit" class="btn btn-sm btn-outline-primary fw-semibold">Save</button>
+                                        </form>
+                                    {% else %}
+                                        <span class="fw-semibold">{{ product.stock }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if page_obj.has_other_pages %}
+                <nav aria-label="Inventory pagination" class="mt-4">
+                    <ul class="pagination justify-content-center mb-0">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item"><a class="page-link" href="?{% querystring_replace page=page_obj.previous_page_number %}">Previous</a></li>
+                        {% endif %}
+                        <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+                        {% if page_obj.has_next %}
+                            <li class="page-item"><a class="page-link" href="?{% querystring_replace page=page_obj.next_page_number %}">Next</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        {% else %}
+            <p class="text-muted text-center py-4 mb-0">No products matched the selected inventory filters.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

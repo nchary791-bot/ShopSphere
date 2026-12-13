@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}ShopSphere — Curated Products &amp; Everyday Essentials{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Hero Section -->
+    <section class="ss-hero p-4 p-md-5 mb-4">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="badge ss-hero-badge rounded-pill px-3 py-2 mb-3">
+                    <i class="bi bi-stars me-1 text-warning"></i> New Season Catalog Live
+                </span>
+                <h1 class="display-5 fw-bold mb-3">
+                    Discover Products Built for Everyday Life.
+                </h1>
+                <p class="lead text-light opacity-75 mb-4">
+                    Explore verified gear, home essentials, and lifestyle favorites with transparent pricing, real stock availability, and trusted customer ratings.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="{% url 'store:product_list' %}" class="btn btn-primary btn-lg px-4 fw-semibold">
+                        Shop All Products <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                    <a href="{% url 'store:category_list' %}" class="btn btn-outline-light btn-lg px-4 fw-semibold">
+                        Browse Categories
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="ss-hero-stat-card p-3 h-100">
+                            <div class="text-info fs-3 mb-1"><i class="bi bi-box-seam"></i></div>
+                            <div class="fs-3 fw-bold">{{ total_active_products }}</div>
+                            <div class="small text-light opacity-75">Active Products</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="ss-hero-stat-card p-3 h-100">
+                            <div class="text-warning fs-3 mb-1"><i class="bi bi-grid-fill"></i></div>
+                            <div class="fs-3 fw-bold">{{ total_active_categories }}</div>
+                            <div class="small text-light opacity-75">Curated Categories</div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="ss-hero-stat-card p-3 d-flex align-items-center gap-3">
+                            <div class="text-success fs-2"><i class="bi bi-patch-check-fill"></i></div>
+                            <div>
+                                <div class="fw-semibold">Verified Quality &amp; Live Inventory</div>
+                                <div class="small text-light opacity-75">Clear pricing, instant search, and smart price filters.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Promotional Banner -->
+    <section class="ss-promo-banner p-4 mb-5">
+        <div class="row align-items-center g-3">
+            <div class="col-md-8">
+                <span class="badge text-bg-primary rounded-pill mb-2">Spotlight Deals</span>
+                <h2 class="h4 fw-bold mb-1">Looking for top-rated favorites under budget?</h2>
+                <p class="text-muted mb-0">
+                    Sort products from lowest to highest price or explore our highest-rated picks in one click.
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <a href="{% url 'store:product_list' %}?sort=price_asc" class="btn btn-dark fw-semibold px-4 me-2 mb-2 mb-sm-0">
+                    <i class="bi bi-tag me-1"></i>Best Value
+                </a>
+                <a href="{% url 'store:product_list' %}?sort=rating" class="btn btn-outline-primary fw-semibold px-3">
+                    Top Rated
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Product Categories -->
+    <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-end mb-3">
+            <div>
+                <h2 class="h3 fw-bold mb-1">Shop by Category</h2>
+                <p class="text-muted mb-0">Find what you need across our organized collections.</p>
+            </div>
+            <a href="{% url 'store:category_list' %}" class="btn btn-link fw-semibold p-0">
+                View All Categories <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+
+        {% if categories %}
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+                {% for category in categories %}
+                    <div class="col">
+                        <a href="{% url 'store:product_list' %}?category={{ category.slug }}" class="ss-category-card p-3 d-flex align-items-center gap-3 h-100 text-dark">
+                            {% if category.image %}
+                                <img src="{{ category.image.url }}" alt="{{ category.name }}" class="rounded-3 object-fit-cover flex-shrink-0" width="56" height="56">
+                            {% else %}
+                                <span class="ss-category-icon flex-shrink-0">
+                                    <i class="bi bi-collection"></i>
+                                </span>
+                            {% endif %}
+                            <div class="min-w-0 flex-grow-1">
+                                <h3 class="h6 fw-bold mb-1 text-truncate">{{ category.name }}</h3>
+                                <span class="small text-muted">
+                                    {{ category.product_count }} product{{ category.product_count|pluralize }}
+                                </span>
+                            </div>
+                            <i class="bi bi-chevron-right text-muted"></i>
+                        </a>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="bg-white border rounded-4 p-4 text-center text-muted">
+                <i class="bi bi-grid fs-2 d-block mb-2 text-secondary"></i>
+                No active categories have been added yet. Add categories in the admin panel to display them here.
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- Featured Products -->
+    <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-end mb-3">
+            <div>
+                <h2 class="h3 fw-bold mb-1">Featured Products</h2>
+                <p class="text-muted mb-0">Hand-picked highlights from our catalog.</p>
+            </div>
+            <a href="{% url 'store:product_list' %}" class="btn btn-link fw-semibold p-0">
+                Browse All <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+
+        {% if featured_products %}
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+                {% for product in featured_products %}
+                    <div class="col">
+                        {% include 'includes/_product_card.html' with product=product %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="bg-white border rounded-4 p-4 text-center text-muted">
+                <i class="bi bi-star fs-2 d-block mb-2 text-secondary"></i>
+                No featured products are highlighted right now.
+                <a href="{% url 'store:product_list' %}" class="fw-semibold ms-1">Explore the full catalog</a>.
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- Latest Products -->
+    <section>
+        <div class="d-flex justify-content-between align-items-end mb-3">
+            <div>
+                <h2 class="h3 fw-bold mb-1">Latest Arrivals</h2>
+                <p class="text-muted mb-0">Freshly added items now available in store.</p>
+            </div>
+            <a href="{% url 'store:product_list' %}?sort=newest" class="btn btn-link fw-semibold p-0">
+                See All New Arrivals <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+
+        {% if latest_products %}
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+                {% for product in latest_products %}
+                    <div class="col">
+                        {% include 'includes/_product_card.html' with product=product %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="bg-white border rounded-4 p-5 text-center">
+                <i class="bi bi-box2 fs-1 d-block mb-2 text-secondary"></i>
+                <h3 class="h5 fw-semibold">Catalog is currently empty</h3>
+                <p class="text-muted mb-0">Add active products via Django Admin to showcase them on your storefront.</p>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Categories — ShopSphere{% endblock %}
+
+{% block content %}
+<div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'store:home' %}">Home</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Categories</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-2 mb-4">
+        <div>
+            <h1 class="h2 fw-bold mb-1">All Categories</h1>
+            <p class="text-muted mb-0">Browse products organized by department.</p>
+        </div>
+        <a href="{% url 'store:product_list' %}" class="btn btn-outline-primary fw-semibold">
+            View All Products
+        </a>
+    </div>
+
+    {% if categories %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for category in categories %}
+                <div class="col">
+                    <a href="{% url 'store:product_list' %}?category={{ category.slug }}" class="ss-category-card p-4 d-flex flex-column h-100 text-dark">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            {% if category.image %}
+                                <img src="{{ category.image.url }}" alt="{{ category.name }}" class="rounded-3 object-fit-cover" width="60" height="60">
+                            {% else %}
+                                <span class="ss-category-icon">
+                                    <i class="bi bi-tag"></i>
+                                </span>
+                            {% endif %}
+                            <div>
+                                <h2 class="h5 fw-bold mb-1">{{ category.name }}</h2>
+                                <span class="badge text-bg-light border text-secondary">
+                                    {{ category.product_count }} item{{ category.product_count|pluralize }}
+                                </span>
+                            </div>
+                        </div>
+                        <p class="text-muted small mb-3 flex-grow-1">
+                            {{ category.description|default:"Explore curated products in this category."|truncatewords:22 }}
+                        </p>
+                        <span class="text-primary fw-semibold small">
+                            Shop {{ category.name }} <i class="bi bi-arrow-right ms-1"></i>
+                        </span>
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="bg-white border rounded-4 p-5 text-center">
+            <i class="bi bi-grid fs-1 d-block mb-2 text-secondary"></i>
+            <h2 class="h5 fw-semibold">No categories available yet</h2>
+            <p class="text-muted mb-3">Categories added in Django Admin will appear here automatically.</p>
+            <a href="{% url 'store:home' %}" class="btn btn-primary">Back to Home</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

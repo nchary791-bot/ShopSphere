@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard — ShopSphere{% endblock %}
+
+{% block content %}
+<div class="container">
+    {% include 'store/admin_dashboard/_dashboard_nav.html' with dashboard_heading="Store Analytics & Overview" %}
+
+    <!-- KPI Summary Cards -->
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4">
+        <div class="col">
+            <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small fw-semibold text-muted">Total Products</span>
+                    <i class="bi bi-box-seam text-primary fs-4"></i>
+                </div>
+                <div class="fs-3 fw-bold">{{ metrics.total_products }}</div>
+                <div class="small text-muted">{{ metrics.active_products }} active in catalog</div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small fw-semibold text-muted">Total Customers</span>
+                    <i class="bi bi-people text-info fs-4"></i>
+                </div>
+                <div class="fs-3 fw-bold">{{ metrics.total_customers }}</div>
+                <div class="small text-muted">Registered shopper accounts</div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small fw-semibold text-muted">Total Orders</span>
+                    <i class="bi bi-receipt-cutoff text-primary fs-4"></i>
+                </div>
+                <div class="fs-3 fw-bold">{{ metrics.total_orders }}</div>
+                <div class="small text-muted">
+                    {{ metrics.pending_orders }} pending · {{ metrics.delivered_orders }} delivered · {{ metrics.cancelled_orders }} cancelled
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="bg-white border rounded-4 p-4 shadow-sm h-100 border-warning-subtle">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small fw-semibold text-muted">Inventory Alerts</span>
+                    <i class="bi bi-exclamation-triangle text-warning fs-4"></i>
+                </div>
+                <div class="fs-3 fw-bold">{{ metrics.low_stock_count }}</div>
+                <div class="small text-muted">
+                    Low stock (&le;{{ metrics.low_stock_threshold }}) · <strong class="text-danger">{{ metrics.out_of_stock_count }} out of stock</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Revenue & Order Value Breakdown (COD-aware) -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
+                <div class="small fw-semibold text-muted mb-1">Order Total (Non-Cancelled)</div>
+                <div class="fs-2 fw-bold text-dark mb-1">₹{{ metrics.gross_order_value }}</div>
+                <div class="small text-muted">Total value of successfully placed, non-cancelled orders.</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="bg-white border border-success-subtle rounded-4 p-4 shadow-sm h-100">
+                <div class="small fw-semibold text-success mb-1">Collected Paid Revenue</div>
+                <div class="fs-2 fw-bold text-success mb-1">₹{{ metrics.collected_revenue }}</div>
+                <div class="small text-muted">Strictly orders marked Paid (excludes Pending &amp; Cancelled).</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
+                <div class="small fw-semibold text-muted mb-1">COD Pending Collection</div>
+                <div class="fs-2 fw-bold text-primary mb-1">₹{{ metrics.cod_pending_collection }}</div>
+                <div class="small text-muted">Non-cancelled orders awaiting Cash on Delivery payment.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Status Strip -->
+    <div class="row row-cols-1 row-cols-md-3 g-3 mb-4">
+        <div class="col">
+            <a href="{% url 'store:admin_orders' %}?status=pending" class="bg-white border rounded-4 p-3 shadow-sm d-flex justify-content-between align-items-center text-dark">
+                <div>
+                    <div class="small text-muted">Pending Orders</div>
+                    <div class="h4 fw-bold mb-0">{{ metrics.pending_orders }}</div>
+                </div>
+                <span class="badge text-bg-warning text-dark rounded-pill px-3 py-2">Review</span>
+            </a>
+        </div>
+        <div class="col">
+            <a href="{% url 'store:admin_orders' %}?status=delivered" class="bg-white border rounded-4 p-3 shadow-sm d-flex justify-content-between align-items-center text-dark">
+                <div>
+                    <div class="small text-muted">Delivered Orders</div>
+                    <div class="h4 fw-bold mb-0">{{ metrics.delivered_orders }}</div>
+                </div>
+                <span class="badge text-bg-success rounded-pill px-3 py-2">Completed</span>
+            </a>
+        </div>
+        <div class="col">
+            <a href="{% url 'store:admin_orders' %}?status=cancelled" class="bg-white border rounded-4 p-3 shadow-sm d-flex justify-content-between align-items-center text-dark">
+                <div>
+                    <div class="small text-muted">Cancelled Orders</div>
+                    <div class="h4 fw-bold mb-0">{{ metrics.cancelled_orders }}</div>
+                </div>
+                <span class="badge text-bg-danger rounded-pill px-3 py-2">Cancelled</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Recent Orders & Low Stock Alerts -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0">Recent Orders</h2>
+                    <a href="{% url 'store:admin_orders' %}" class="small fw-semibold">View All Orders</a>
+                </div>
+                {% if recent_orders %}
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Order</th>
+                                    <th>Customer</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Payment</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in recent_orders %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'store:admin_order_detail' order.order_number %}" class="fw-semibold">
+                                                {{ order.order_number }}
+                                            </a>
+                                            <div class="small text-muted">{{ order.created_at|date:"M j, H:i" }}</div>
+                                        </td>
+                                        <td class="small">{{ order.user.username }}</td>
+                                        <td class="fw-semibold">₹{{ order.total_amount }}</td>
+                                        <td>
+                                            <span class="badge {% if order.is_cancelled %}text-bg-danger{% elif order.status == 'delivered' %}text-bg-success{% else %}text-bg-primary{% endif %} rounded-pill">
+                                                {{ order.get_status_display }}
+                                            </span>
+                                        </td>
+                                        <td class="small">{{ order.get_payment_status_display }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0">No orders have been placed yet.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0">Inventory Alerts</h2>
+                    <a href="{% url 'store:admin_inventory' %}?stock_level=alerts" class="small fw-semibold">Manage Stock</a>
+                </div>
+                {% if low_stock_alerts %}
+                    <div class="d-grid gap-2">
+                        {% for product in low_stock_alerts %}
+                            <div class="d-flex justify-content-between align-items-center p-2 rounded-3 bg-light border">
+                                <div class="min-w-0 me-2">
+                                    <div class="fw-semibold small text-truncate">{{ product.name }}</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">
+                                        {{ product.category.name }}{% if product.sku %} · {{ product.sku }}{% endif %}
+                                    </div>
+                                </div>
+                                {% if product.stock == 0 %}
+                                    <span class="badge text-bg-danger rounded-pill">Out of Stock</span>
+                                {% else %}
+                                    <span class="badge text-bg-warning text-dark rounded-pill">{{ product.stock }} left</span>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-success small mb-0"><i class="bi bi-check-circle me-1"></i>All products have healthy inventory levels.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Best-Selling Products & Daily / Monthly Sales -->
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
+                <h2 class="h5 fw-bold mb-3">Best-Selling Products</h2>
+                {% if best_selling_products %}
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Product</th>
+                                    <th class="text-end">Units</th>
+                                    <th class="text-end">Order Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in best_selling_products %}
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold small">{{ row.product__name }}</div>
+                                            <div class="text-muted" style="font-size: 0.75rem;">Stock: {{ row.product__stock }}</div>
+                                        </td>
+                                        <td class="text-end fw-semibold">{{ row.units_sold }}</td>
+                                        <td class="text-end fw-semibold">₹{{ row.gross_sales }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0">Best-selling product stats will appear after orders are placed.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="bg-white border rounded-4 p-4 shadow-sm mb-4">
+                <h2 class="h5 fw-bold mb-3">Daily Sales Summary (Last 14 Days)</h2>
+                {% if daily_sales %}
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date</th>
+                                    <th class="text-end">Orders</th>
+                                    <th class="text-end">Order Value</th>
+                                    <th class="text-end">Paid Revenue</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in daily_sales %}
+                                    <tr>
+                                        <td class="small fw-semibold">{{ row.period|date:"M j, Y" }}</td>
+                                        <td class="text-end small">{{ row.order_count }} ({{ row.non_cancelled_count }} active)</td>
+                                        <td class="text-end small fw-semibold">₹{{ row.order_total }}</td>
+                                        <td class="text-end small fw-semibold text-success">₹{{ row.paid_revenue }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0">No daily order data in the last 14 days.</p>
+                {% endif %}
+            </div>
+
+            <div class="bg-white border rounded-4 p-4 shadow-sm">
+                <h2 class="h5 fw-bold mb-3">Monthly Sales Summary</h2>
+                {% if monthly_sales %}
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Month</th>
+                                    <th class="text-end">Orders</th>
+                                    <th class="text-end">Order Value</th>
+                                    <th class="text-end">Paid Revenue</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in monthly_sales %}
+                                    <tr>
+                                        <td class="small fw-semibold">{{ row.period|date:"F Y" }}</td>
+                                        <td class="text-end small">{{ row.order_count }} ({{ row.non_cancelled_count }} active)</td>
+                                        <td class="text-end small fw-semibold">₹{{ row.order_total }}</td>
+                                        <td class="text-end small fw-semibold text-success">₹{{ row.paid_revenue }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0">No monthly order data recorded yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

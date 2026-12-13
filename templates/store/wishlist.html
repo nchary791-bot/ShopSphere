@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Wishlist — ShopSphere{% endblock %}
+
+{% block content %}
+<div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'store:home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:account' %}">My Account</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Wishlist</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+        <div>
+            <h1 class="h2 fw-bold mb-1">Your Wishlist</h1>
+            <p class="text-muted mb-0">
+                {{ wishlist_items|length }} saved product{{ wishlist_items|length|pluralize }}
+            </p>
+        </div>
+        <a href="{% url 'store:product_list' %}" class="btn btn-outline-primary fw-semibold align-self-start">
+            Explore More Products
+        </a>
+    </div>
+
+    {% if wishlist_items %}
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+            {% for item in wishlist_items %}
+                <div class="col">
+                    <article class="ss-product-card h-100 d-flex flex-column">
+                        <a href="{% url 'store:product_detail' item.product.slug %}" class="ss-product-thumb d-block">
+                            {% if item.product.image %}
+                                <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" loading="lazy">
+                            {% else %}
+                                <img src="{% static 'images/product-placeholder.svg' %}" alt="{{ item.product.name }}" loading="lazy">
+                            {% endif %}
+                        </a>
+                        <div class="p-3 d-flex flex-column flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="text-uppercase fw-semibold text-primary" style="font-size: 0.72rem;">
+                                    {{ item.product.category.name }}
+                                </span>
+                                {% if item.product.is_in_stock %}
+                                    <span class="badge rounded-pill text-bg-success-subtle text-success border border-success-subtle" style="font-size: 0.7rem;">
+                                        In Stock
+                                    </span>
+                                {% else %}
+                                    <span class="badge rounded-pill text-bg-secondary-subtle text-secondary border border-secondary-subtle" style="font-size: 0.7rem;">
+                                        Out of Stock
+                                    </span>
+                                {% endif %}
+                            </div>
+
+                            <h2 class="h6 mb-2">
+                                <a href="{% url 'store:product_detail' item.product.slug %}" class="ss-product-title">
+                                    {{ item.product.name }}
+                                </a>
+                            </h2>
+
+                            <div class="mb-3">
+                                <span class="fw-bold fs-5 text-dark">₹{{ item.product.price }}</span>
+                                {% if item.product.compare_at_price %}
+                                    <span class="text-muted text-decoration-line-through small ms-1">₹{{ item.product.compare_at_price }}</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="mt-auto d-grid gap-2 pt-2 border-top">
+                                <form method="post" action="{% url 'store:wishlist_move_to_cart' item.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold" {% if not item.product.is_in_stock %}disabled{% endif %}>
+                                        <i class="bi bi-cart-plus me-1"></i>
+                                        {% if item.product.is_in_stock %}Move to Cart{% else %}Out of Stock{% endif %}
+                                    </button>
+                                </form>
+                                <form method="post" action="{% url 'store:wishlist_remove' item.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                                        <i class="bi bi-trash me-1"></i>Remove
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="bg-white border rounded-4 p-5 text-center shadow-sm">
+            <div class="ss-category-icon mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.75rem;">
+                <i class="bi bi-heart"></i>
+            </div>
+            <h2 class="h4 fw-bold mb-2">Your wishlist is empty</h2>
+            <p class="text-muted mb-4">Tap the heart icon on any product to save it here for later.</p>
+            <a href="{% url 'store:product_list' %}" class="btn btn-primary fw-semibold px-4">
+                Discover Products
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

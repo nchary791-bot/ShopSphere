@@ -1,0 +1,97 @@
+{% load static %}
+<article class="ss-product-card h-100 d-flex flex-column">
+    <div class="ss-product-thumb position-relative">
+        <a href="{% url 'store:product_detail' product.slug %}" class="d-block w-100 h-100">
+            {% if product.image %}
+                <img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">
+            {% else %}
+                <img src="{% static 'images/product-placeholder.svg' %}" alt="{{ product.name }}" loading="lazy">
+            {% endif %}
+        </a>
+
+        <div class="position-absolute top-0 start-0 p-2 d-flex flex-wrap gap-1">
+            {% if product.discount_percentage > 0 %}
+                <span class="badge text-bg-danger rounded-pill px-2 py-1">
+                    -{{ product.discount_percentage }}%
+                </span>
+            {% endif %}
+            {% if product.is_featured %}
+                <span class="badge text-bg-primary rounded-pill px-2 py-1">
+                    Featured
+                </span>
+            {% endif %}
+        </div>
+
+        <form method="post" action="{% url 'store:wishlist_toggle' product.slug %}" class="position-absolute top-0 end-0 p-2">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button
+                type="submit"
+                class="btn btn-light btn-sm rounded-circle shadow-sm border"
+                title="{% if product.id in wishlist_product_ids %}Remove from wishlist{% else %}Save to wishlist{% endif %}"
+                aria-label="{% if product.id in wishlist_product_ids %}Remove {{ product.name }} from wishlist{% else %}Save {{ product.name }} to wishlist{% endif %}"
+            >
+                {% if product.id in wishlist_product_ids %}
+                    <i class="bi bi-heart-fill text-danger"></i>
+                {% else %}
+                    <i class="bi bi-heart text-secondary"></i>
+                {% endif %}
+            </button>
+        </form>
+    </div>
+
+    <div class="p-3 d-flex flex-column flex-grow-1">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+            <a href="{% url 'store:product_list' %}?category={{ product.category.slug }}" class="text-uppercase fw-semibold text-primary" style="font-size: 0.72rem; letter-spacing: 0.04em;">
+                {{ product.category.name }}
+            </a>
+            {% if product.is_in_stock %}
+                <span class="badge rounded-pill text-bg-success-subtle text-success border border-success-subtle" style="font-size: 0.7rem;">
+                    In Stock
+                </span>
+            {% else %}
+                <span class="badge rounded-pill text-bg-secondary-subtle text-secondary border border-secondary-subtle" style="font-size: 0.7rem;">
+                    Out of Stock
+                </span>
+            {% endif %}
+        </div>
+
+        <h3 class="h6 mb-2">
+            <a href="{% url 'store:product_detail' product.slug %}" class="ss-product-title">
+                {{ product.name }}
+            </a>
+        </h3>
+
+        <div class="d-flex align-items-center gap-2 mb-3">
+            {% include 'includes/_rating_stars.html' with rating=product.rating %}
+            <span class="text-muted small">
+                {{ product.rating|floatformat:1 }}
+                {% if product.review_count %}({{ product.review_count }}){% endif %}
+            </span>
+        </div>
+
+        <div class="mt-auto pt-2 border-top d-flex align-items-center justify-content-between gap-2">
+            <div>
+                <span class="fw-bold fs-5 text-dark">₹{{ product.price }}</span>
+                {% if product.compare_at_price %}
+                    <span class="text-muted text-decoration-line-through small ms-1">₹{{ product.compare_at_price }}</span>
+                {% endif %}
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                {% if product.is_in_stock %}
+                    <form method="post" action="{% url 'store:cart_add' product.slug %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="quantity" value="1">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn btn-sm btn-primary px-2" title="Add to cart" aria-label="Add {{ product.name }} to cart">
+                            <i class="bi bi-cart-plus"></i>
+                        </button>
+                    </form>
+                {% endif %}
+                <a href="{% url 'store:product_detail' product.slug %}" class="btn btn-sm btn-outline-primary fw-semibold px-2">
+                    Details
+                </a>
+            </div>
+        </div>
+    </div>
+</article>

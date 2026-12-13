@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block title %}Access Denied — ShopSphere{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="bg-white border rounded-4 p-5 text-center shadow-sm">
+                <div class="display-3 fw-bold text-danger mb-2">403</div>
+                <h1 class="h4 fw-bold mb-2">Staff Authorization Required</h1>
+                <p class="text-muted mb-4">
+                    You do not have permission to access this administrative area.
+                </p>
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <a href="{% url 'store:home' %}" class="btn btn-primary fw-semibold px-4">Return to Store</a>
+                    <a href="{% url 'store:account' %}" class="btn btn-outline-secondary px-4">My Account</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

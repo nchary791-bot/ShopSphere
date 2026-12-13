@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ product.name }} — ShopSphere{% endblock %}
+
+{% block content %}
+<div class="container">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'store:home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:product_list' %}">Products</a></li>
+            <li class="breadcrumb-item">
+                <a href="{% url 'store:product_list' %}?category={{ product.category.slug }}">{{ product.category.name }}</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4 g-lg-5 mb-5">
+        <!-- Product Image -->
+        <div class="col-lg-6">
+            <div class="ss-detail-media position-relative shadow-sm">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                {% else %}
+                    <img src="{% static 'images/product-placeholder.svg' %}" alt="{{ product.name }}">
+                {% endif %}
+
+                {% if product.discount_percentage > 0 %}
+                    <span class="badge text-bg-danger position-absolute top-0 start-0 m-3 fs-6 rounded-pill px-3 py-2">
+                        Save {{ product.discount_percentage }}%
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Product Info & Actions -->
+        <div class="col-lg-6">
+            <div class="bg-white border rounded-4 p-4 p-md-5 shadow-sm h-100 d-flex flex-column">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <a href="{% url 'store:product_list' %}?category={{ product.category.slug }}" class="badge text-bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill">
+                        {{ product.category.name }}
+                    </a>
+                    {% if product.sku %}
+                        <span class="text-muted small">SKU: {{ product.sku }}</span>
+                    {% endif %}
+                </div>
+
+                <h1 class="h2 fw-bold mb-2">{{ product.name }}</h1>
+
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    {% include 'includes/_rating_stars.html' with rating=product.rating %}
+                    <span class="fw-semibold">{{ product.rating|floatformat:1 }}</span>
+                    <span class="text-muted small">
+                        ({{ product.review_count }} review{{ product.review_count|pluralize }})
+                    </span>
+                </div>
+
+                <div class="d-flex align-items-baseline gap-3 mb-3">
+                    <span class="display-6 fw-bold text-dark">₹{{ product.price }}</span>
+                    {% if product.compare_at_price %}
+                        <span class="fs-5 text-muted text-decoration-line-through">₹{{ product.compare_at_price }}</span>
+                    {% endif %}
+                </div>
+
+                <!-- Stock Status -->
+                <div class="mb-4">
+                    {% if product.stock > 5 %}
+                        <span class="badge text-bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                            <i class="bi bi-check-circle-fill me-1"></i> In Stock ({{ product.stock }} available)
+                        </span>
+                    {% elif product.stock > 0 %}
+                        <span class="badge text-bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-2">
+                            <i class="bi bi-exclamation-circle-fill me-1"></i> Low Stock — Only {{ product.stock }} left
+                        </span>
+                    {% else %}
+                        <span class="badge text-bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-2">
+                            <i class="bi bi-x-circle-fill me-1"></i> Out of Stock
+                        </span>
+                    {% endif %}
+                </div>
+
+                {% if product.short_description %}
+                    <p class="lead fs-6 text-secondary mb-3">{{ product.short_description }}</p>
+                {% endif %}
+
+                <div class="text-body-secondary mb-4" style="white-space: pre-line;">{{ product.description }}</div>
+
+                <!-- Add to Cart & Wishlist Actions -->
+                <div class="mt-auto pt-3 border-top d-grid gap-2">
+                    <form method="post" action="{% url 'store:cart_add' product.slug %}">
+                        {% csrf_token %}
+                        <div class="row g-3 align-items-center">
+                            <div class="col-auto">
+                                <label for="productQty" class="visually-hidden">Quantity</label>
+                                <div class="input-group" data-qty-stepper>
+                                    <button class="btn btn-outline-secondary" type="button" data-qty-action="decrease" {% if not product.is_in_stock %}disabled{% endif %} aria-label="Decrease quantity">
+                                        <i class="bi bi-dash"></i>
+                                    </button>
+                                    <input
+                                        id="productQty"
+                                        type="number"
+                                        name="quantity"
+                                        class="form-control ss-qty-input"
+                                        value="1"
+                                        min="1"
+                                        max="{{ product.stock|default:1 }}"
+                                        {% if not product.is_in_stock %}disabled{% endif %}
+                                    >
+                                    <button class="btn btn-outline-secondary" type="button" data-qty-action="increase" {% if not product.is_in_stock %}disabled{% endif %} aria-label="Increase quantity">
+                                        <i class="bi bi-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold" {% if not product.is_in_stock %}disabled{% endif %}>
+                                    <i class="bi bi-cart-plus me-2"></i>
+                                    {% if product.is_in_stock %}Add to Cart{% else %}Out of Stock{% endif %}
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <form method="post" action="{% url 'store:wishlist_toggle' product.slug %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-secondary w-100 fw-semibold">
+                            {% if product.id in wishlist_product_ids %}
+                                <i class="bi bi-heart-fill text-danger me-2"></i>Saved in Wishlist (Click to Remove)
+                            {% else %}
+                                <i class="bi bi-heart me-2"></i>Add to Wishlist
+                            {% endif %}
+                        </button>
+                    </form>
+                </div>
+
+                <div class="row g-2 mt-4 pt-3 border-top small text-muted">
+                    <div class="col-sm-4">
+                        <i class="bi bi-truck text-primary me-1"></i> Fast Dispatch
+                    </div>
+                    <div class="col-sm-4">
+                        <i class="bi bi-shield-check text-primary me-1"></i> Verified Quality
+                    </div>
+                    <div class="col-sm-4">
+                        <i class="bi bi-arrow-repeat text-primary me-1"></i> 30-Day Returns
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Products -->
+    {% if related_products %}
+        <section class="pt-3">
+            <div class="d-flex justify-content-between align-items-end mb-3">
+                <h2 class="h4 fw-bold mb-0">More in {{ product.category.name }}</h2>
+                <a href="{% url 'store:product_list' %}?category={{ product.category.slug }}" class="btn btn-link fw-semibold p-0">
+                    View All <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+                {% for related in related_products %}
+                    <div class="col">
+                        {% include 'includes/_product_card.html' with product=related %}
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+</div>
+{% endblock %}

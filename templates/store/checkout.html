@@ -1,0 +1,276 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Checkout — ShopSphere{% endblock %}
+
+{% block content %}
+<div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'store:home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:cart_detail' %}">Shopping Cart</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Checkout</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+        <div>
+            <h1 class="h2 fw-bold mb-1">Checkout</h1>
+            <p class="text-muted mb-0">Choose your delivery address and confirm your Cash on Delivery order.</p>
+        </div>
+        <a href="{% url 'store:cart_detail' %}" class="btn btn-outline-secondary btn-sm fw-semibold align-self-start">
+            <i class="bi bi-arrow-left me-1"></i> Back to Cart
+        </a>
+    </div>
+
+    <form method="post" action="{% url 'store:checkout' %}" data-checkout-form novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
+
+        <div class="row g-4">
+            <!-- Left Column: Address, Payment & Notes -->
+            <div class="col-lg-7">
+                <!-- Shipping Address Selection -->
+                <section class="bg-white border rounded-4 p-4 shadow-sm mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                        <h2 class="h5 fw-bold mb-0">
+                            <i class="bi bi-geo-alt text-primary me-2"></i>1. Shipping Address
+                        </h2>
+                        <a href="{% url 'store:address_list' %}" class="small fw-semibold">Manage Addresses</a>
+                    </div>
+
+                    {% if addresses %}
+                        <div class="d-grid gap-3 mb-3">
+                            {% for addr in addresses %}
+                                <label class="border rounded-3 p-3 d-flex align-items-start gap-3 {% if selected_choice == addr.id|stringformat:'s' %}border-primary bg-light{% endif %}" style="cursor: pointer;">
+                                    <input
+                                        class="form-check-input mt-1 flex-shrink-0"
+                                        type="radio"
+                                        name="address_choice"
+                                        value="{{ addr.id }}"
+                                        {% if selected_choice == addr.id|stringformat:'s' %}checked{% endif %}
+                                        data-address-radio
+                                    >
+                                    <div class="flex-grow-1 small">
+                                        <div class="d-flex align-items-center gap-2 mb-1">
+                                            <strong class="fs-6 text-dark">{{ addr.full_name }}</strong>
+                                            {% if addr.is_default %}
+                                                <span class="badge text-bg-primary rounded-pill">Default</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="text-muted">
+                                            {{ addr.address_line_1 }}{% if addr.address_line_2 %}, {{ addr.address_line_2 }}{% endif %}<br>
+                                            {{ addr.city }}, {{ addr.state }} — {{ addr.postal_code }}, {{ addr.country }}
+                                        </div>
+                                        <div class="text-dark mt-1">
+                                            <i class="bi bi-telephone me-1 text-primary"></i>{{ addr.phone }}
+                                        </div>
+                                    </div>
+                                </label>
+                            {% endfor %}
+
+                            <label class="border rounded-3 p-3 d-flex align-items-center gap-3 {% if selected_choice == 'new' %}border-primary bg-light{% endif %}" style="cursor: pointer;">
+                                <input
+                                    class="form-check-input flex-shrink-0"
+                                    type="radio"
+                                    name="address_choice"
+                                    value="new"
+                                    {% if selected_choice == 'new' %}checked{% endif %}
+                                    data-address-radio
+                                >
+                                <span class="fw-semibold text-primary">
+                                    <i class="bi bi-plus-circle me-1"></i>Deliver to a new shipping address
+                                </span>
+                            </label>
+                        </div>
+                    {% else %}
+                        <input type="hidden" name="address_choice" value="new">
+                        <p class="small text-muted mb-3">Enter your shipping address below to complete your first order.</p>
+                    {% endif %}
+
+                    <!-- Inline New Address Fields -->
+                    <div id="newAddressSection" class="{% if addresses and selected_choice != 'new' %}d-none{% endif %} pt-3 border-top">
+                        <h3 class="h6 fw-bold mb-3">New Shipping Address Details</h3>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="{{ address_form.full_name.id_for_label }}" class="form-label small fw-semibold">
+                                    Full Name <span class="text-danger">*</span>
+                                </label>
+                                {{ address_form.full_name }}
+                                {% if address_form.full_name.errors %}
+                                    <div class="text-danger small mt-1">{{ address_form.full_name.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ address_form.phone.id_for_label }}" class="form-label small fw-semibold">
+                                    Phone Number <span class="text-danger">*</span>
+                                </label>
+                                {{ address_form.phone }}
+                                {% if address_form.phone.errors %}
+                                    <div class="text-danger small mt-1">{{ address_form.phone.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-12">
+                                <label for="{{ address_form.address_line_1.id_for_label }}" class="form-label small fw-semibold">
+                                    Address Line 1 <span class="text-danger">*</span>
+                                </label>
+                                {{ address_form.address_line_1 }}
+                                {% if address_form.address_line_1.errors %}
+                                    <div class="text-danger small mt-1">{{ address_form.address_line_1.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-12">
+                                <label for="{{ address_form.address_line_2.id_for_label }}" class="form-label small fw-semibold">
+                                    Address Line 2 (Optional)
+                                </label>
+                                {{ address_form.address_line_2 }}
+                                {% if address_form.address_line_2.errors %}
+                                    <div class="text-danger small mt-1">{{ address_form.address_line_2.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ address_form.city.id_for_label }}" class="form-label small fw-semibold">
+                                    City <span class="text-danger">*</span>
+                                </label>
+                                {{ address_form.city }}
+                                {% if address_form.city.errors %}
+                                    <div class="text-danger small mt-1">{{ address_form.city.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ address_form.state.id_for_label }}" class="form-label small fw-semibold">
+                                    State / Province <span class="text-danger">*</span>
+                                </label>
+                                {{ address_form.state }}
+                                {% if address_form.state.errors %}
+                                    <div class="text-danger small mt-1">{{ address_form.state.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ address_form.postal_code.id_for_label }}" class="form-label small fw-semibold">
+                                    Postal / PIN Code <span class="text-danger">*</span>
+                                </label>
+                                {{ address_form.postal_code }}
+                                {% if address_form.postal_code.errors %}
+                                    <div class="text-danger small mt-1">{{ address_form.postal_code.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ address_form.country.id_for_label }}" class="form-label small fw-semibold">
+                                    Country <span class="text-danger">*</span>
+                                </label>
+                                {{ address_form.country }}
+                                {% if address_form.country.errors %}
+                                    <div class="text-danger small mt-1">{{ address_form.country.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    {{ address_form.is_default }}
+                                    <label class="form-check-label small fw-semibold" for="{{ address_form.is_default.id_for_label }}">
+                                        Save as my default shipping address
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Payment Method -->
+                <section class="bg-white border rounded-4 p-4 shadow-sm mb-4">
+                    <h2 class="h5 fw-bold mb-3 pb-2 border-bottom">
+                        <i class="bi bi-cash-coin text-primary me-2"></i>2. Payment Method
+                    </h2>
+                    <label class="border border-primary bg-light rounded-3 p-3 d-flex align-items-start gap-3">
+                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="payment_method" value="cod" checked>
+                        <div>
+                            <div class="fw-bold text-dark">{{ payment_method_label }}</div>
+                            <div class="small text-muted">
+                                Pay in cash when your order arrives at your doorstep. Payment status starts as Pending.
+                            </div>
+                        </div>
+                    </label>
+                </section>
+
+                <!-- Delivery Notes -->
+                <section class="bg-white border rounded-4 p-4 shadow-sm">
+                    <h2 class="h5 fw-bold mb-3 pb-2 border-bottom">
+                        <i class="bi bi-chat-left-text text-primary me-2"></i>3. Delivery Instructions (Optional)
+                    </h2>
+                    <label for="orderNotes" class="visually-hidden">Order notes</label>
+                    <textarea
+                        id="orderNotes"
+                        name="notes"
+                        rows="3"
+                        class="form-control"
+                        placeholder="Add landmark details or preferred delivery time notes (optional)..."
+                    >{{ notes }}</textarea>
+                </section>
+            </div>
+
+            <!-- Right Column: Order Summary -->
+            <div class="col-lg-5">
+                <div class="bg-white border rounded-4 p-4 shadow-sm sticky-top" style="top: 90px;">
+                    <h2 class="h5 fw-bold mb-3 pb-2 border-bottom">Order Review ({{ item_count }} item{{ item_count|pluralize }})</h2>
+
+                    <div class="d-grid gap-3 mb-3" style="max-height: 320px; overflow-y: auto;">
+                        {% for item in items %}
+                            <div class="d-flex align-items-center gap-3 pb-2 border-bottom">
+                                <div class="rounded-3 overflow-hidden bg-light border flex-shrink-0" style="width: 56px; height: 42px;">
+                                    {% if item.product.image %}
+                                        <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="w-100 h-100 object-fit-cover">
+                                    {% else %}
+                                        <img src="{% static 'images/product-placeholder.svg' %}" alt="{{ item.product.name }}" class="w-100 h-100 object-fit-cover">
+                                    {% endif %}
+                                </div>
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="fw-semibold small text-truncate">{{ item.product.name }}</div>
+                                    <div class="text-muted" style="font-size: 0.78rem;">
+                                        Qty {{ item.quantity }} × ₹{{ item.product.price }}
+                                    </div>
+                                </div>
+                                <div class="fw-semibold small text-dark text-nowrap">
+                                    ₹{{ item.line_total }}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="d-grid gap-2 small mb-3">
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Subtotal</span>
+                            <span class="fw-semibold">₹{{ subtotal }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Shipping Charges</span>
+                            <span class="fw-semibold">
+                                {% if shipping_cost == 0 %}
+                                    <span class="text-success">FREE</span>
+                                {% else %}
+                                    ₹{{ shipping_cost }}
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <span class="fw-bold fs-5">Order Total</span>
+                        <span class="fw-bold fs-4 text-primary">₹{{ estimated_total }}</span>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg fw-semibold" data-submit-btn>
+                            <i class="bi bi-check2-circle me-2"></i>Place COD Order
+                        </button>
+                    </div>
+                    <p class="small text-muted text-center mt-2 mb-0">
+                        Final stock and totals are verified securely on the server.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

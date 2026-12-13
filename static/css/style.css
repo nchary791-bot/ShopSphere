@@ -1,0 +1,264 @@
+/* ShopSphere Storefront Design System */
+:root {
+    --ss-primary: #0f172a;
+    --ss-primary-soft: #1e293b;
+    --ss-accent: #2563eb;
+    --ss-accent-hover: #1d4ed8;
+    --ss-accent-soft: #eff6ff;
+    --ss-amber: #f59e0b;
+    --ss-emerald: #10b981;
+    --ss-bg: #f8fafc;
+    --ss-surface: #ffffff;
+    --ss-text: #0f172a;
+    --ss-muted: #64748b;
+    --ss-border: #e2e8f0;
+    --ss-radius: 0.875rem;
+    --ss-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+    --ss-shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+}
+
+body {
+    background-color: var(--ss-bg);
+    color: var(--ss-text);
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1 0 auto;
+}
+
+a {
+    text-decoration: none;
+}
+
+/* Top announcement strip */
+.ss-promo-bar {
+    background-color: var(--ss-primary);
+    color: #e2e8f0;
+    font-size: 0.8125rem;
+    letter-spacing: 0.01em;
+}
+
+/* Sticky Navbar */
+.ss-navbar {
+    background-color: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--ss-border);
+}
+
+.ss-brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--ss-accent), #4f46e5);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+
+.ss-nav-link {
+    font-weight: 500;
+    color: var(--ss-primary-soft) !important;
+    border-radius: 0.5rem;
+    padding: 0.45rem 0.75rem !important;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ss-nav-link:hover,
+.ss-nav-link.active {
+    color: var(--ss-accent) !important;
+    background-color: var(--ss-accent-soft);
+}
+
+.ss-search-form .form-control {
+    border-color: var(--ss-border);
+    background-color: #f1f5f9;
+}
+
+.ss-search-form .form-control:focus {
+    background-color: #ffffff;
+    border-color: var(--ss-accent);
+    box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.15);
+}
+
+/* Hero Section */
+.ss-hero {
+    background: radial-gradient(circle at top right, rgba(37, 99, 235, 0.18), transparent 45%),
+                linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #172554 100%);
+    color: #ffffff;
+    border-radius: 1.25rem;
+    overflow: hidden;
+    position: relative;
+}
+
+.ss-hero-badge {
+    background-color: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #dbeafe;
+    font-weight: 600;
+    font-size: 0.8rem;
+}
+
+.ss-hero-stat-card {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(8px);
+    border-radius: 1rem;
+}
+
+/* Promotional Banner */
+.ss-promo-banner {
+    background: linear-gradient(90deg, #eff6ff 0%, #eef2ff 50%, #f0fdf4 100%);
+    border: 1px solid #dbeafe;
+    border-radius: var(--ss-radius);
+}
+
+/* Category Cards */
+.ss-category-card {
+    background-color: var(--ss-surface);
+    border: 1px solid var(--ss-border);
+    border-radius: var(--ss-radius);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    box-shadow: var(--ss-shadow-sm);
+}
+
+.ss-category-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--ss-shadow-md);
+    border-color: #bfdbfe;
+}
+
+.ss-category-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background-color: var(--ss-accent-soft);
+    color: var(--ss-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+}
+
+/* Product Cards */
+.ss-product-card {
+    background-color: var(--ss-surface);
+    border: 1px solid var(--ss-border);
+    border-radius: var(--ss-radius);
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    box-shadow: var(--ss-shadow-sm);
+}
+
+.ss-product-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--ss-shadow-md);
+    border-color: #cbd5e1;
+}
+
+.ss-product-thumb {
+    aspect-ratio: 4 / 3;
+    background-color: #f1f5f9;
+    overflow: hidden;
+    position: relative;
+}
+
+.ss-product-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.ss-product-card:hover .ss-product-thumb img {
+    transform: scale(1.03);
+}
+
+.ss-product-title {
+    color: var(--ss-text);
+    font-weight: 600;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.75rem;
+}
+
+.ss-product-title:hover {
+    color: var(--ss-accent);
+}
+
+.ss-rating-stars {
+    color: var(--ss-amber);
+    font-size: 0.875rem;
+}
+
+/* Product Detail Page */
+.ss-detail-media {
+    background-color: var(--ss-surface);
+    border: 1px solid var(--ss-border);
+    border-radius: 1rem;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+}
+
+.ss-detail-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ss-qty-input {
+    max-width: 72px;
+    text-align: center;
+}
+
+/* Filter Sidebar */
+.ss-filter-card {
+    background-color: var(--ss-surface);
+    border: 1px solid var(--ss-border);
+    border-radius: var(--ss-radius);
+    box-shadow: var(--ss-shadow-sm);
+}
+
+.ss-category-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.5rem;
+    color: var(--ss-primary-soft);
+    font-size: 0.925rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ss-category-pill:hover {
+    background-color: #f1f5f9;
+    color: var(--ss-accent);
+}
+
+.ss-category-pill.active {
+    background-color: var(--ss-accent-soft);
+    color: var(--ss-accent);
+    font-weight: 600;
+}
+
+/* Footer */
+.ss-footer {
+    background-color: var(--ss-primary);
+    color: #cbd5e1;
+}
+
+.ss-footer a {
+    color: #94a3b8;
+    transition: color 0.15s ease;
+}
+
+.ss-footer a:hover {
+    color: #ffffff;
+}

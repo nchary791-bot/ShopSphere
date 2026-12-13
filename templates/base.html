@@ -1,0 +1,234 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ShopSphere — Modern Online Store{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Top Announcement Strip -->
+    <div class="ss-promo-bar py-2">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span><i class="bi bi-truck me-1 text-info"></i> Free shipping on qualifying orders over ₹750</span>
+            <span class="d-none sm-inline d-sm-inline text-secondary-emphasis">
+                <i class="bi bi-shield-check me-1 text-success"></i> Curated quality products &amp; trusted ratings
+            </span>
+        </div>
+    </div>
+
+    <!-- Main Navigation Bar -->
+    <header class="sticky-top ss-navbar">
+        <nav class="navbar navbar-expand-lg py-2" aria-label="Primary navigation">
+            <div class="container gap-2">
+                <a class="navbar-brand d-flex align-items-center gap-2 fw-bold fs-4 text-dark me-2" href="{% url 'store:home' %}">
+                    <span class="ss-brand-mark"><i class="bi bi-bag-check-fill"></i></span>
+                    <span>Shop<span class="text-primary">Sphere</span></span>
+                </a>
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="mainNavbar">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1">
+                        <li class="nav-item">
+                            <a class="nav-link ss-nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'store:home' %}">
+                                Home
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link ss-nav-link {% if request.resolver_match.url_name == 'product_list' %}active{% endif %}" href="{% url 'store:product_list' %}">
+                                Products
+                            </a>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link ss-nav-link dropdown-toggle {% if request.resolver_match.url_name == 'category_list' %}active{% endif %}" href="{% url 'store:category_list' %}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                Categories
+                            </a>
+                            <ul class="dropdown-menu shadow-sm border-0 mt-1">
+                                <li>
+                                    <a class="dropdown-item fw-semibold" href="{% url 'store:category_list' %}">
+                                        <i class="bi bi-grid me-2 text-primary"></i>All Categories
+                                    </a>
+                                </li>
+                                {% if nav_categories %}
+                                    <li><hr class="dropdown-divider"></li>
+                                    {% for cat in nav_categories %}
+                                        <li>
+                                            <a class="dropdown-item" href="{% url 'store:product_list' %}?category={{ cat.slug }}">
+                                                {{ cat.name }}
+                                            </a>
+                                        </li>
+                                    {% endfor %}
+                                {% endif %}
+                            </ul>
+                        </li>
+                    </ul>
+
+                    <!-- Global Search Form -->
+                    <form class="ss-search-form d-flex flex-grow-1 mx-lg-3 my-2 my-lg-0" role="search" method="get" action="{% url 'store:product_list' %}" style="max-width: 380px;">
+                        <div class="input-group">
+                            <input
+                                type="search"
+                                name="q"
+                                class="form-control"
+                                placeholder="Search products, categories..."
+                                aria-label="Search products"
+                                value="{{ request.GET.q|default:'' }}"
+                            >
+                            <button class="btn btn-primary px-3" type="submit" aria-label="Submit search">
+                                <i class="bi bi-search"></i>
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Action Links -->
+                    <ul class="navbar-nav align-items-lg-center gap-1 ms-lg-2">
+                        <li class="nav-item">
+                            <a class="nav-link ss-nav-link d-inline-flex align-items-center gap-1 {% if request.resolver_match.url_name == 'wishlist_detail' %}active{% endif %}" href="{% url 'store:wishlist_detail' %}">
+                                <i class="bi bi-heart"></i>
+                                <span>Wishlist</span>
+                                {% if wishlist_item_count %}
+                                    <span class="badge rounded-pill text-bg-danger">{{ wishlist_item_count }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link ss-nav-link d-inline-flex align-items-center gap-1 {% if request.resolver_match.url_name == 'cart_detail' %}active{% endif %}" href="{% url 'store:cart_detail' %}">
+                                <i class="bi bi-cart3"></i>
+                                <span>Cart</span>
+                                {% if cart_item_count %}
+                                    <span class="badge rounded-pill text-bg-primary">{{ cart_item_count }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        {% if user.is_authenticated %}
+                            {% if user.is_staff %}
+                                <li class="nav-item">
+                                    <a class="nav-link ss-nav-link {% if 'admin_' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'store:admin_dashboard' %}">
+                                        <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                                    </a>
+                                </li>
+                            {% endif %}
+                            <li class="nav-item">
+                                <a class="nav-link ss-nav-link {% if request.resolver_match.url_name == 'account' %}active{% endif %}" href="{% url 'store:account' %}">
+                                    <i class="bi bi-person-circle me-1"></i>My Account
+                                </a>
+                            </li>
+                            <li class="nav-item ms-lg-1">
+                                <form method="post" action="{% url 'store:logout' %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm px-3 py-2 fw-semibold">
+                                        <i class="bi bi-box-arrow-right me-1"></i>Logout
+                                    </button>
+                                </form>
+                            </li>
+                        {% else %}
+                            <li class="nav-item ms-lg-1">
+                                <a class="nav-link ss-nav-link {% if request.resolver_match.url_name == 'login' %}active{% endif %}" href="{% url 'store:login' %}">
+                                    <i class="bi bi-box-arrow-in-right me-1"></i>Login
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="btn btn-primary btn-sm px-3 py-2 fw-semibold" href="{% url 'store:register' %}">
+                                    <i class="bi bi-person-plus me-1"></i>Register
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Django Flash Messages -->
+    {% if messages %}
+        <div class="container mt-3">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert" data-auto-dismiss="true">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Page Main Content -->
+    <main class="py-4">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="ss-footer pt-5 pb-4 mt-5">
+        <div class="container">
+            <div class="row g-4 pb-4 border-bottom border-secondary-subtle border-opacity-25">
+                <div class="col-lg-4">
+                    <a class="d-inline-flex align-items-center gap-2 fw-bold fs-4 text-white mb-2" href="{% url 'store:home' %}">
+                        <span class="ss-brand-mark"><i class="bi bi-bag-check-fill"></i></span>
+                        <span>ShopSphere</span>
+                    </a>
+                    <p class="small text-secondary mb-0">
+                        A curated modern e-commerce experience built with Python &amp; Django, designed for effortless discovery and everyday reliability.
+                    </p>
+                </div>
+
+                <div class="col-6 col-lg-2 offset-lg-1">
+                    <h6 class="text-white fw-semibold mb-3">Shop</h6>
+                    <ul class="list-unstyled d-grid gap-2 small">
+                        <li><a href="{% url 'store:home' %}">Home</a></li>
+                        <li><a href="{% url 'store:product_list' %}">All Products</a></li>
+                        <li><a href="{% url 'store:category_list' %}">Categories</a></li>
+                        <li><a href="{% url 'store:product_list' %}?sort=rating">Top Rated</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-6 col-lg-2">
+                    <h6 class="text-white fw-semibold mb-3">Account</h6>
+                    <ul class="list-unstyled d-grid gap-2 small">
+                        {% if user.is_authenticated %}
+                            <li><a href="{% url 'store:account' %}">My Account</a></li>
+                            <li><a href="{% url 'store:order_list' %}">My Orders</a></li>
+                            <li><a href="{% url 'store:address_list' %}">Shipping Addresses</a></li>
+                        {% else %}
+                            <li><a href="{% url 'store:login' %}">Sign In</a></li>
+                            <li><a href="{% url 'store:register' %}">Register</a></li>
+                        {% endif %}
+                        <li><a href="{% url 'store:cart_detail' %}">Shopping Cart</a></li>
+                        <li><a href="{% url 'store:wishlist_detail' %}">Wishlist</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-lg-3">
+                    <h6 class="text-white fw-semibold mb-3">Browse Categories</h6>
+                    <ul class="list-unstyled d-grid gap-2 small">
+                        {% for cat in nav_categories|slice:":4" %}
+                            <li>
+                                <a href="{% url 'store:product_list' %}?category={{ cat.slug }}">{{ cat.name }}</a>
+                            </li>
+                        {% empty %}
+                            <li class="text-secondary">Categories will appear once added.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 pt-3 small text-secondary">
+                <span>&copy; {% now "Y" %} ShopSphere. All rights reserved.</span>
+                <span>Built with Django &amp; Bootstrap 5</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

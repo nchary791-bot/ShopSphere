@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}My Orders — ShopSphere{% endblock %}
+
+{% block content %}
+<div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'store:home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:account' %}">My Account</a></li>
+            <li class="breadcrumb-item active" aria-current="page">My Orders</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+        <div>
+            <h1 class="h2 fw-bold mb-1">My Orders</h1>
+            <p class="text-muted mb-0">View your order history and track delivery progress.</p>
+        </div>
+        <a href="{% url 'store:product_list' %}" class="btn btn-outline-primary fw-semibold align-self-start">
+            Continue Shopping
+        </a>
+    </div>
+
+    {% if orders %}
+        <div class="d-grid gap-3">
+            {% for order in orders %}
+                <div class="bg-white border rounded-4 p-4 shadow-sm">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-3">
+                            <div class="small text-muted">Order Number</div>
+                            <div class="fw-bold text-dark">{{ order.order_number }}</div>
+                            <div class="small text-muted">{{ order.created_at|date:"M j, Y" }}</div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <div class="small text-muted">Items</div>
+                            <div class="fw-semibold">{{ order.items.all|length }} line{{ order.items.all|length|pluralize }}</div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <div class="small text-muted">Total Amount</div>
+                            <div class="fw-bold text-primary">₹{{ order.total_amount }}</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="small text-muted mb-1">Status &amp; Payment</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                <span class="badge {% if order.is_cancelled %}text-bg-danger{% elif order.status == 'delivered' %}text-bg-success{% else %}text-bg-primary{% endif %} rounded-pill">
+                                    {{ order.get_status_display }}
+                                </span>
+                                <span class="badge text-bg-light border text-dark rounded-pill">
+                                    {{ order.get_payment_method_display }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-2 text-md-end">
+                            <a href="{% url 'store:order_detail' order.order_number %}" class="btn btn-sm btn-outline-primary fw-semibold px-3">
+                                View Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="bg-white border rounded-4 p-5 text-center shadow-sm">
+            <div class="ss-category-icon mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.75rem;">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <h2 class="h4 fw-bold mb-2">You haven't placed any orders yet</h2>
+            <p class="text-muted mb-4">When you complete a purchase, your order history and tracking status will appear here.</p>
+            <a href="{% url 'store:product_list' %}" class="btn btn-primary fw-semibold px-4">
+                Start Shopping
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
