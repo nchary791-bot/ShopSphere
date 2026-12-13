@@ -6,6 +6,7 @@ import urllib.request
 
 from django.conf import settings
 from django.core.files.base import ContentFile
+from django.core.files.storage import FileSystemStorage, default_storage
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils.text import slugify
@@ -556,8 +557,10 @@ class Command(BaseCommand):
         refresh_images = options['refresh_images']
         offline_fallback = options['offline_fallback']
 
-        media_products_dir = Path(settings.MEDIA_ROOT) / 'products'
-        media_products_dir.mkdir(parents=True, exist_ok=True)
+        is_local_fs = isinstance(default_storage, FileSystemStorage)
+        if is_local_fs:
+            media_products_dir = Path(settings.MEDIA_ROOT) / 'products'
+            media_products_dir.mkdir(parents=True, exist_ok=True)
 
         category_map = {}
         categories_created = 0
@@ -625,12 +628,23 @@ class Command(BaseCommand):
                     products_updated += 1
 
                 rel_image_path = f"products/{item['image_filename']}"
+                storage = product.image.storage
+                current_name = product.image.name if product.image else ''
                 target_disk_path = Path(settings.MEDIA_ROOT) / rel_image_path
-                needs_image = refresh_images or not product.image or not target_disk_path.is_file()
+                has_stored_file = bool(current_name) and storage.exists(current_name)
+                needs_image = refresh_images or not has_stored_file
 
                 if needs_image:
+                    if is_local_fs and not refresh_images and storage.exists(rel_image_path):
+                        existing_bytes = target_disk_path.read_bytes()
+                        if _validate_image_bytes(existing_bytes):
+                            product.image.name = rel_image_path
+                            product.save(update_fields=['image'])
+                            images_saved += 1
+                            continue
+
                     raw_bytes = None
-                    if target_disk_path.is_file() and not refresh_images:
+                    if not refresh_images and target_disk_path.is_file():
                         existing_bytes = target_disk_path.read_bytes()
                         if _validate_image_bytes(existing_bytes):
                             raw_bytes = existing_bytes
@@ -646,21 +660,17 @@ class Command(BaseCommand):
                                     f"Failed to download image for {item['sku']} ({item['image_url']}): {exc}"
                                 ) from exc
 
-                    if target_disk_path.is_file() and refresh_images:
-                        target_disk_path.unlink()
+                    if refresh_images and storage.exists(rel_image_path):
+                        storage.delete(rel_image_path)
 
-                    if target_disk_path.is_file() and not refresh_images:
-                        product.image.name = rel_image_path
-                        product.save(update_fields=['image'])
-                    else:
-                        product.image.save(item['image_filename'], ContentFile(raw_bytes), save=True)
+                    product.image.save(item['image_filename'], ContentFile(raw_bytes), save=True)
                     images_saved += 1
 
         self.stdout.write(
             self.style.SUCCESS(
                 f'Seeding complete: {categories_created} categories created, '
                 f'{products_created} products created, {products_updated} products updated, '
-                f'{images_saved} images verified/saved in media/products/. '
+                f'{images_saved} images verified/saved to configured media storage. '
                 '(Note: Sample ratings and review counts are demonstration catalog data.)'
             )
         )

@@ -1670,3 +1670,52 @@ class FinalSecurityPerformanceAndErrorHandlingTests(TestCase):
             res = self.client.get(url)
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.context['cart_item_count'], 1)
+
+
+class VercelDeploymentConfigTests(SimpleTestCase):
+    """Verify Vercel-compatible PostgreSQL, STORAGES, WSGI, and local SQLite preservation."""
+
+    def test_local_default_uses_sqlite_and_filesystem_storage(self):
+        self.assertEqual(settings.DATABASES['default']['ENGINE'], 'django.db.backends.sqlite3')
+        self.assertEqual(
+            settings.STORAGES['default']['BACKEND'],
+            'django.core.files.storage.FileSystemStorage',
+        )
+        self.assertEqual(
+            settings.STORAGES['staticfiles']['BACKEND'],
+            'django.contrib.staticfiles.storage.StaticFilesStorage',
+        )
+
+    def test_database_url_helper_configures_postgresql_psycopg3(self):
+        from config import settings as project_settings
+
+        parsed = project_settings._build_databases('postgresql://user:pass@db.example.com:5432/shopsphere')
+        self.assertEqual(parsed['default']['ENGINE'], 'django.db.backends.postgresql')
+        self.assertEqual(parsed['default']['NAME'], 'shopsphere')
+        self.assertEqual(parsed['default']['HOST'], 'db.example.com')
+
+    def test_storages_helper_switches_to_s3_when_bucket_configured(self):
+        from config import settings as project_settings
+
+        storages_cfg, media_url = project_settings._build_storages_and_media_url(
+            {
+                'AWS_STORAGE_BUCKET_NAME': 'shopsphere-media',
+                'AWS_S3_REGION_NAME': 'ap-south-1',
+                'AWS_MEDIA_LOCATION': 'media',
+            }
+        )
+        self.assertEqual(storages_cfg['default']['BACKEND'], 'storages.backends.s3.S3Storage')
+        self.assertEqual(storages_cfg['default']['OPTIONS']['bucket_name'], 'shopsphere-media')
+        self.assertEqual(
+            storages_cfg['staticfiles']['BACKEND'],
+            'django.contrib.staticfiles.storage.StaticFilesStorage',
+        )
+        self.assertEqual(media_url, 'https://shopsphere-media.s3.amazonaws.com/media/')
+
+    def test_wsgi_exposes_application_and_app_alias_with_proxy_headers(self):
+        from config import wsgi
+
+        self.assertTrue(callable(wsgi.application))
+        self.assertIs(wsgi.app, wsgi.application)
+        self.assertEqual(settings.SECURE_PROXY_SSL_HEADER, ('HTTP_X_FORWARDED_PROTO', 'https'))
+        self.assertTrue(settings.USE_X_FORWARDED_HOST)

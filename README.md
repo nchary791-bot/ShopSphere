@@ -124,14 +124,39 @@ python manage.py test -v 2
 
 ---
 
-## Production Deployment Checklist
+## Production & Vercel Deployment Guide
 
-When deploying ShopSphere (`DJANGO_DEBUG=False`):
-1. Set `DJANGO_DEBUG=False`, a unique high-entropy `DJANGO_SECRET_KEY`, and your production domains in `DJANGO_ALLOWED_HOSTS`.
-2. Configure SMTP variables (`DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT`, `DJANGO_EMAIL_USE_TLS`, `DJANGO_EMAIL_HOST_USER`, `DJANGO_EMAIL_HOST_PASSWORD`).
-3. Keep HTTPS enabled (`DJANGO_SECURE_SSL_REDIRECT=True`, `SESSION_COOKIE_SECURE=True`, `CSRF_COOKIE_SECURE=True`, and HSTS headers activate automatically when `DEBUG=False`).
-4. Collect static assets with `python manage.py collectstatic --noinput` and serve `staticfiles/` and `media/` through your web server or object storage behind a WSGI/ASGI server (e.g., Gunicorn/Waitress behind Nginx).
-5. Verify deployment readiness:
+ShopSphere is configured for **Vercel's native Django Python runtime** (zero-config `manage.py` + `config/wsgi.py` detection and native `STATIC_ROOT` CDN serving) while preserving SQLite and local `media/` for development.
+
+### 1. Required Production Environment Variables
+Configure these in **Vercel → Project Settings → Environment Variables** (available during both **Build** and **Runtime**):
+- `DJANGO_SECRET_KEY`: High-entropy random secret key
+- `DJANGO_DEBUG`: `False`
+- `DJANGO_ALLOWED_HOSTS`: `.vercel.app,yourdomain.com`
+- `DJANGO_CSRF_TRUSTED_ORIGINS`: `https://*.vercel.app,https://yourdomain.com`
+- `DATABASE_URL`: Production PostgreSQL URI (e.g., Neon / Supabase / RDS with `sslmode=require`)
+- `DJANGO_DB_CONN_MAX_AGE`: `0` (recommended for serverless / pooled PostgreSQL)
+- `DJANGO_DB_SSL_REQUIRE`: `True`
+- **SMTP Email:** `DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT`, `DJANGO_EMAIL_USE_TLS`, `DJANGO_EMAIL_HOST_USER`, `DJANGO_EMAIL_HOST_PASSWORD`
+- **External Media Storage (Django 6 `STORAGES` S3 backend):** `AWS_STORAGE_BUCKET_NAME`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_REGION_NAME` (and `AWS_S3_ENDPOINT_URL` / `AWS_S3_CUSTOM_DOMAIN` for Cloudflare R2 or Supabase S3-compatible buckets)
+
+### 2. Separate Production Migrations & Seeding (Not Run During Build)
+From your local environment with production `DATABASE_URL` and storage env vars set (keeping `.env` local-only):
+1. Apply migrations to production PostgreSQL:
    ```powershell
-   $env:DJANGO_DEBUG='False'; python manage.py check --deploy
+   python manage.py migrate
    ```
+2. Create an admin account:
+   ```powershell
+   python manage.py createsuperuser
+   ```
+3. Populate the 25 sample products and upload their verified local `media/products/` images to your external `STORAGES['default']` bucket:
+   ```powershell
+   python manage.py seed_products
+   ```
+   *(Because `seed_products` uses Django's `default_storage`, it reads the existing verified `media/products/*.jpg` files and uploads them directly into your configured S3/R2 bucket when missing remotely.)*
+
+### 3. Deployment Verification Check
+```powershell
+$env:DJANGO_DEBUG='False'; python manage.py check --deploy
+```

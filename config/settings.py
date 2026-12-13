@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import os
 from pathlib import Path
 
+import dj_database_url
 from django.contrib.messages import constants as message_constants
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
@@ -50,11 +51,26 @@ if not SECRET_KEY:
     else:
         raise ImproperlyConfigured('DJANGO_SECRET_KEY environment variable is required when DEBUG is False.')
 
+_default_allowed_hosts = '127.0.0.1,localhost' if DEBUG else '.vercel.app,127.0.0.1,localhost'
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.environ.get('DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost').split(',')
+    for host in os.environ.get('DJANGO_ALLOWED_HOSTS', _default_allowed_hosts).split(',')
     if host.strip()
 ]
+_vercel_url = os.environ.get('VERCEL_URL', '').strip()
+if _vercel_url and _vercel_url not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_vercel_url)
+
+_default_csrf_origins = '' if DEBUG else 'https://*.vercel.app'
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', _default_csrf_origins).split(',')
+    if origin.strip()
+]
+if _vercel_url:
+    _vercel_origin = f'https://{_vercel_url}'
+    if _vercel_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_vercel_origin)
 
 
 # Application definition
@@ -103,12 +119,27 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+def _build_databases(database_url: str = '') -> dict:
+    """Configure PostgreSQL via DATABASE_URL in production or SQLite locally."""
+    url = (database_url or '').strip()
+    if url:
+        return {
+            'default': dj_database_url.parse(
+                url,
+                conn_max_age=int(os.environ.get('DJANGO_DB_CONN_MAX_AGE', '0')),
+                conn_health_checks=True,
+                ssl_require=os.environ.get('DJANGO_DB_SSL_REQUIRE', 'True').lower() in ('1', 'true', 'yes'),
+            )
+        }
+    return {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
     }
-}
+
+
+DATABASES = _build_databases(os.environ.get('DATABASE_URL', ''))
 
 
 # Password validation
@@ -149,9 +180,65 @@ STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-# Media files (User-uploaded product images)
-MEDIA_URL = 'media/'
+# Media files & Django 6 STORAGES configuration
 MEDIA_ROOT = BASE_DIR / 'media'
+
+
+def _build_storages_and_media_url(env=None) -> tuple[dict, str]:
+    """Use external S3-compatible storage when configured; preserve local filesystem storage in dev."""
+    source = env if env is not None else os.environ
+    bucket_name = source.get('AWS_STORAGE_BUCKET_NAME', '').strip()
+
+    if bucket_name:
+        location = source.get('AWS_MEDIA_LOCATION', 'media').strip('/') or 'media'
+        s3_options = {
+            'bucket_name': bucket_name,
+            'location': location,
+            'file_overwrite': False,
+            'querystring_auth': source.get('AWS_QUERYSTRING_AUTH', 'False').lower() in ('1', 'true', 'yes'),
+        }
+        for env_key, opt_key in (
+            ('AWS_ACCESS_KEY_ID', 'access_key'),
+            ('AWS_SECRET_ACCESS_KEY', 'secret_key'),
+            ('AWS_S3_REGION_NAME', 'region_name'),
+            ('AWS_S3_ENDPOINT_URL', 'endpoint_url'),
+            ('AWS_S3_CUSTOM_DOMAIN', 'custom_domain'),
+        ):
+            val = source.get(env_key, '').strip()
+            if val:
+                s3_options[opt_key] = val
+
+        storages_cfg = {
+            'default': {
+                'BACKEND': 'storages.backends.s3.S3Storage',
+                'OPTIONS': s3_options,
+            },
+            'staticfiles': {
+                'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+            },
+        }
+        if 'custom_domain' in s3_options:
+            media_url = f"https://{s3_options['custom_domain']}/{location}/"
+        elif 'endpoint_url' in s3_options:
+            media_url = f"{s3_options['endpoint_url'].rstrip('/')}/{bucket_name}/{location}/"
+        else:
+            media_url = f"https://{bucket_name}.s3.amazonaws.com/{location}/"
+        return storages_cfg, media_url
+
+    return (
+        {
+            'default': {
+                'BACKEND': 'django.core.files.storage.FileSystemStorage',
+            },
+            'staticfiles': {
+                'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+            },
+        },
+        'media/',
+    )
+
+
+STORAGES, MEDIA_URL = _build_storages_and_media_url()
 
 # Authentication redirects
 LOGIN_URL = 'store:login'
@@ -188,7 +275,9 @@ else:
         },
     }
 
-# Security hardening (enforced automatically when DEBUG=False in production)
+# Security hardening & Vercel HTTPS proxy headers (enforced automatically when DEBUG=False)
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = True
 SESSION_COOKIE_HTTPONLY = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = 'same-origin'
