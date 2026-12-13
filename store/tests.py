@@ -1689,10 +1689,35 @@ class VercelDeploymentConfigTests(SimpleTestCase):
     def test_database_url_helper_configures_postgresql_psycopg3(self):
         from config import settings as project_settings
 
-        parsed = project_settings._build_databases('postgresql://user:pass@db.example.com:5432/shopsphere')
+        # Explicit / DATABASE_URL works
+        parsed = project_settings._build_databases(
+            env={'DATABASE_URL': 'postgresql://user:pass@primary.example.com:5432/shopsphere'}
+        )
         self.assertEqual(parsed['default']['ENGINE'], 'django.db.backends.postgresql')
         self.assertEqual(parsed['default']['NAME'], 'shopsphere')
-        self.assertEqual(parsed['default']['HOST'], 'db.example.com')
+        self.assertEqual(parsed['default']['HOST'], 'primary.example.com')
+
+        # Fallback to Neon's SHOPSPHERE_DATABASE_DATABASE_URL when DATABASE_URL is absent
+        neon_parsed = project_settings._build_databases(
+            env={'SHOPSPHERE_DATABASE_DATABASE_URL': 'postgresql://user:pass@neon.example.com:5432/neondb'}
+        )
+        self.assertEqual(neon_parsed['default']['ENGINE'], 'django.db.backends.postgresql')
+        self.assertEqual(neon_parsed['default']['NAME'], 'neondb')
+        self.assertEqual(neon_parsed['default']['HOST'], 'neon.example.com')
+
+        # DATABASE_URL takes precedence when both variables are set
+        both_parsed = project_settings._build_databases(
+            env={
+                'DATABASE_URL': 'postgresql://user:pass@primary.example.com:5432/shopsphere',
+                'SHOPSPHERE_DATABASE_DATABASE_URL': 'postgresql://user:pass@neon.example.com:5432/neondb',
+            }
+        )
+        self.assertEqual(both_parsed['default']['HOST'], 'primary.example.com')
+        self.assertEqual(both_parsed['default']['NAME'], 'shopsphere')
+
+        # Empty env falls back to local SQLite
+        sqlite_parsed = project_settings._build_databases(env={})
+        self.assertEqual(sqlite_parsed['default']['ENGINE'], 'django.db.backends.sqlite3')
 
     def test_storages_helper_switches_to_s3_when_bucket_configured(self):
         from config import settings as project_settings

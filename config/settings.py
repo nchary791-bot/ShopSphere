@@ -119,16 +119,21 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-def _build_databases(database_url: str = '') -> dict:
-    """Configure PostgreSQL via DATABASE_URL in production or SQLite locally."""
-    url = (database_url or '').strip()
+def _build_databases(database_url: str = '', env=None) -> dict:
+    """Configure PostgreSQL via DATABASE_URL or Neon's SHOPSPHERE_DATABASE_DATABASE_URL, or SQLite locally."""
+    source = env if env is not None else os.environ
+    url = (
+        (database_url or '').strip()
+        or source.get('DATABASE_URL', '').strip()
+        or source.get('SHOPSPHERE_DATABASE_DATABASE_URL', '').strip()
+    )
     if url:
         return {
             'default': dj_database_url.parse(
                 url,
-                conn_max_age=int(os.environ.get('DJANGO_DB_CONN_MAX_AGE', '0')),
+                conn_max_age=int(source.get('DJANGO_DB_CONN_MAX_AGE', '0')),
                 conn_health_checks=True,
-                ssl_require=os.environ.get('DJANGO_DB_SSL_REQUIRE', 'True').lower() in ('1', 'true', 'yes'),
+                ssl_require=source.get('DJANGO_DB_SSL_REQUIRE', 'True').lower() in ('1', 'true', 'yes'),
             )
         }
     return {
@@ -139,7 +144,7 @@ def _build_databases(database_url: str = '') -> dict:
     }
 
 
-DATABASES = _build_databases(os.environ.get('DATABASE_URL', ''))
+DATABASES = _build_databases()
 
 
 # Password validation
